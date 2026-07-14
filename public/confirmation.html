@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Application Confirmation - NORTHWARD SCHOOLS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="page-confirmation">
+  <header class="site-header" id="siteHeader">
+    <div class="top-bar">
+      <div class="container header-top">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Northward logo" class="logo" onerror="this.style.display='none'">
+          <div class="brand-text">
+            <div class="full-name">Northward School of Management and<br>Health Technology Nigeria</div>
+            <div class="org-sub">Ministry of Works Road, Igoli, Ogoja, Cross River State, Nigeria</div>
+          </div>
+        </div>
+      </div>
+      <div class="container header-bottom">
+        <nav class="main-nav" id="mainNav">
+          <a href="/">Home</a>
+          <a href="/about.html">About Us</a>
+          <a href="/departments.html">Departments</a>
+          <a href="/admission.html">Admissions</a>
+          <a href="/academics.html">Academics</a>
+          <a href="/campus.html">Campus Life</a>
+          <a href="/hostel.html">Hostel</a>
+          <a href="/news.html">News &amp; Events</a>
+          <a href="/contact.html">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn primary" href="/admission.html">Apply Now</a>
+          <a class="btn outline" href="/portal.html">Student Portal</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </header>
+  <div class="container page-panel">
+    <h1>Application Submitted Successfully!</h1>
+    <p>Thank you for your application to NORTHWARD SCHOOLS AND MANAGEMENT SCIENCE.</p>
+
+    <div class="confirmation-details">
+      <h2>Your Application Details</h2>
+      <p><strong>Reference Code:</strong> <span id="ref-code"></span></p>
+      <p><strong>Matric Number:</strong> <span id="matric-number"></span></p>
+      <p><strong>Phone Number:</strong> <span id="phone-number"></span></p>
+    </div>
+
+    <div class="instructions">
+      <h3>Next Steps:</h3>
+      <ul>
+        <li>Keep your Reference Code and phone number safe for future reference.</li>
+        <li>You will receive an email confirmation shortly.</li>
+        <li>Check your admission status using your Reference Code and phone number.</li>
+        <li>If admitted, follow the payment instructions to complete your enrollment.</li>
+      </ul>
+    </div>
+
+    <a href="/" class="btn">Return to Home</a>
+  </div>
+  <script src="/js/main.js"></script>
+  <script>
+    // Get URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    document.getElementById('ref-code').textContent = urlParams.get('ref') || 'N/A';
+    document.getElementById('matric-number').textContent = urlParams.get('matric') || 'N/A';
+    document.getElementById('phone-number').textContent = urlParams.get('phone') || 'N/A';
+  </script>
+</body>
+</html>

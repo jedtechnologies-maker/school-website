@@ -1,0 +1,428 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hostel & Rentals | Northward School of Management and Health Technology</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Professional hostel booking and rental services for students at Northward School of Management and Health Technology.">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .hostel-hero {
+      padding: 4rem 0 3rem;
+      background: linear-gradient(180deg, rgba(14,32,73,0.92), rgba(5,64,108,0.92)), url('https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1600&q=60');
+      background-size: cover;
+      background-position: center;
+      color: #fff;
+    }
+    .hostel-hero .hero-copy { max-width: 680px; }
+    .hostel-hero h1 { font-size: 3rem; margin-bottom: 1rem; line-height: 1.04; }
+    .hostel-hero p { font-size: 1.05rem; color: rgba(255,255,255,0.92); max-width: 720px; margin-bottom: 1.75rem; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .hero-actions .btn { min-width: 170px; }
+
+    .section-surface { background: #fff; border-radius: 24px; border: 1px solid rgba(15,23,42,0.06); box-shadow: 0 18px 45px rgba(15,23,42,0.06); padding: 2rem; }
+    .section-surface-alt { background: #f8fafc; border-radius: 24px; padding: 2rem; border: 1px solid rgba(15,23,42,0.06); }
+    .section-headline { margin-bottom: 1.5rem; }
+    .section-headline h2 { font-size: 2.25rem; margin-bottom: 0.75rem; }
+    .section-headline p { color: #475569; margin: 0; line-height: 1.8; }
+
+    .hostel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+    .block-card { background: #fff; border-radius: 24px; padding: 1.75rem; border: 1px solid rgba(15,23,42,0.08); transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; cursor: pointer; }
+    .block-card:hover { transform: translateY(-4px); border-color: #0b3d91; box-shadow: 0 20px 50px rgba(11,61,145,0.08); }
+    .block-card.selected { border-color: #0b3d91; background: #eff6ff; }
+    .block-title { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .block-title h3 { margin: 0; font-size: 1.2rem; }
+    .block-price { font-size: 1rem; font-weight: 700; color: #0b3d91; }
+    .block-description { color: #475569; line-height: 1.7; margin: 0.75rem 0 0; }
+
+    .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .room-option { background: #fff; border: 1px solid rgba(15,23,42,0.12); border-radius: 18px; padding: 1rem; text-align: center; transition: border-color .25s ease, background .25s ease, transform .25s ease; cursor: pointer; }
+    .room-option:hover { border-color: #0b3d91; background: #eef2ff; transform: translateY(-2px); }
+    .room-option.selected { border-color: #0b3d91; background: #dbeafe; }
+
+    .items-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+    .item-card { background: #fff; border-radius: 24px; padding: 1.5rem; border: 1px solid rgba(15,23,42,0.08); display: grid; gap: 1rem; align-items: center; text-align: center; }
+    .item-card img { width: 100%; height: 180px; object-fit: cover; border-radius: 18px; }
+    .item-card h4 { margin: 0; font-size: 1.05rem; }
+    .item-card p { margin: 0; color: #475569; line-height: 1.7; }
+    .item-card label { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; color: #0f172a; cursor: pointer; }
+
+    .booking-form { margin-top: 2rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 700; color: #334155; }
+    .form-group input, .form-group select { width: 100%; min-height: 3.4rem; padding: 0.95rem 1rem; border-radius: 14px; border: 1px solid rgba(17,17,17,0.14); background: #f8fafc; font-size: 1rem; transition: border-color .2s ease, box-shadow .2s ease; }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: #c9a227; box-shadow: 0 0 0 4px rgba(201,162,39,0.12); }
+    .status-pill { display: inline-flex; align-items: center; justify-content: center; padding: 0.55rem 0.95rem; border-radius: 999px; background: #eff6ff; color: #0b3d91; border: 1px solid rgba(11,61,145,0.12); font-weight: 700; }
+    .booking-result { margin-top: 1rem; }
+
+    .summary-table { width: 100%; border-collapse: collapse; margin-top: 1.25rem; }
+    .summary-table th, .summary-table td { padding: 1rem 1.1rem; border: 1px solid rgba(15,23,42,0.08); }
+    .summary-table th { background: #eef2ff; color: #0b3d91; text-align: left; }
+    .summary-table tbody tr:last-child { background: #e0e7ff; font-weight: 700; }
+    .status-chip { display: inline-flex; padding: 0.45rem 0.85rem; border-radius: 999px; background: #eff6ff; color: #0b3d91; border: 1px solid rgba(11,61,145,0.12); }
+
+    .hostel-footer { padding: 2rem 0; background: #f8fafc; }
+    .hostel-footer p { margin: 0; color: #475569; }
+
+    @media(max-width:980px) { .page-intro { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .hero-actions { justify-content: center; } }
+    @media(max-width:640px) { .main-nav { flex-wrap: wrap; } .hostel-hero { padding: 3rem 1rem 2rem; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="top-bar">
+      <div class="container header-top">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Northward logo" class="logo" onerror="this.style.display='none'">
+          <div class="brand-text">
+            <div class="full-name">Northward School of Management and<br>Health Technology Nigeria</div>
+            <div class="org-sub">Ministry of Works Road, Igoli, Ogoja, Cross River State, Nigeria</div>
+          </div>
+        </div>
+      </div>
+      <div class="container header-bottom">
+        <nav class="main-nav" id="mainNav">
+          <a href="/">Home</a>
+          <a href="/about.html">About Us</a>
+          <a href="/departments.html">Departments</a>
+          <a href="/admission.html">Admissions</a>
+          <a href="/academics.html">Academics</a>
+          <a href="/campus.html">Campus Life</a>
+          <a href="/hostel.html">Hostel</a>
+          <a href="/news.html">News & Events</a>
+          <a href="/contact.html">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn primary" href="/admission.html">Apply Now</a>
+          <a class="btn outline" href="/portal.html">Student Portal</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hostel-hero">
+      <div class="container hero-copy">
+        <p class="eyebrow" style="color:#f8d582; text-transform:uppercase; letter-spacing:0.16em; margin-bottom:1rem; font-weight:700;">Hostel Services</p>
+        <h1>Comfortable campus living built for students who want convenience and safety</h1>
+        <p>Reserve your room, choose a block and add rental essentials in one streamlined booking experience.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#booking-form">Book Now</a>
+          <a class="btn outline" href="#rentals-section">View Rentals</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="hostel-overview">
+      <div class="container">
+        <div class="page-intro">
+          <div>
+            <div class="section-headline">
+              <h2>Campus hostel made simple</h2>
+              <p>Choose a secure room, select add-on essentials and submit a booking request with confidence.</p>
+            </div>
+            <div class="section-surface">
+              <h3>Why book with Northward?</h3>
+              <ul style="margin:1rem 0 0 1.3rem; color:#475569; line-height:1.8;">
+                <li>Transparent pricing for every hostel block.</li>
+                <li>Fast check-in support for returning and new students.</li>
+                <li>Optional rental items ready before move-in.</li>
+                <li>Secure campus lodging with student services support.</li>
+              </ul>
+            </div>
+          </div>
+          <aside class="section-surface-alt">
+            <h3>Quick booking overview</h3>
+            <p style="color:#475569; line-height:1.75;">Tap a block, choose your room and complete the booking form. Your request will be reviewed and confirmed by Student Affairs.</p>
+            <div style="margin-top:1.5rem; display:grid; gap:1rem;">
+              <div style="padding:1rem; background:#eff6ff; border-radius:18px; border:1px solid rgba(11,61,145,0.12);">
+                <strong>Premium Block A</strong>
+                <p style="margin:0.5rem 0 0; color:#475569;">Best for students seeking extra comfort and peace.</p>
+              </div>
+              <div style="padding:1rem; background:#fff7ed; border-radius:18px; border:1px solid rgba(217,119,6,0.18);">
+                <strong>Easy payment</strong>
+                <p style="margin:0.5rem 0 0; color:#475569;">Pay after confirmation at the bursary office.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section-surface" style="margin-bottom:3rem;">
+      <div class="section-headline">
+        <h2>Select your block</h2>
+        <p>Pick the right accommodation option for your budget and study preferences.</p>
+      </div>
+      <div class="hostel-grid" id="blocks-grid">
+        <article class="block-card" data-block="A">
+          <div class="block-title">
+            <h3>Block A</h3>
+            <span class="block-price">₦50,000</span>
+          </div>
+          <p class="block-description">Premium rooms with private study spaces and upgraded amenities.</p>
+        </article>
+        <article class="block-card" data-block="B">
+          <div class="block-title">
+            <h3>Block B</h3>
+            <span class="block-price">₦40,000</span>
+          </div>
+          <p class="block-description">Comfortable standard rooms with shared common area access.</p>
+        </article>
+        <article class="block-card" data-block="C">
+          <div class="block-title">
+            <h3>Block C</h3>
+            <span class="block-price">₦30,000</span>
+          </div>
+          <p class="block-description">Economy rooms offering reliable campus lodging.</p>
+        </article>
+        <article class="block-card" data-block="D">
+          <div class="block-title">
+            <h3>Block D</h3>
+            <span class="block-price">₦25,000</span>
+          </div>
+          <p class="block-description">Budget-friendly rooms with essential services.</p>
+        </article>
+      </div>
+
+      <div id="rooms-section" style="display:none; margin-top:2rem;">
+        <h3>Select Room Number</h3>
+        <div class="room-grid" id="rooms-grid">
+          <div class="room-option" data-room="1">Room 1</div>
+          <div class="room-option" data-room="2">Room 2</div>
+          <div class="room-option" data-room="3">Room 3</div>
+          <div class="room-option" data-room="4">Room 4</div>
+          <div class="room-option" data-room="5">Room 5</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section-surface" id="rentals-section" style="margin-bottom:3rem;">
+      <div class="section-headline">
+        <h2>Essential rental items</h2>
+        <p>Choose practical bedroom and living essentials to prepare for campus life.</p>
+      </div>
+      <div class="items-grid">
+        <article class="item-card">
+          <img src="https://via.placeholder.com/320x220/8b5cf6/ffffff?text=Mattress" alt="Mattress">
+          <h4>Mattress</h4>
+          <p>₦5,000 per session</p>
+          <label><input type="checkbox" class="item-checkbox" data-item="mattress" data-price="5000"> Select</label>
+        </article>
+        <article class="item-card">
+          <img src="https://via.placeholder.com/320x220/10b981/ffffff?text=Pillow+Set" alt="Pillow Set">
+          <h4>Pillow & Bedsheet Set</h4>
+          <p>₦3,000 per session</p>
+          <label><input type="checkbox" class="item-checkbox" data-item="pillow-set" data-price="3000"> Select</label>
+        </article>
+        <article class="item-card">
+          <img src="https://via.placeholder.com/320x220/f59e0b/ffffff?text=Bucket+Set" alt="Bucket Set">
+          <h4>Bucket & Basin Set</h4>
+          <p>₦2,500 per session</p>
+          <label><input type="checkbox" class="item-checkbox" data-item="bucket-set" data-price="2500"> Select</label>
+        </article>
+        <article class="item-card">
+          <img src="https://via.placeholder.com/320x220/ef4444/ffffff?text=Kettle" alt="Kettle">
+          <h4>Electric Kettle</h4>
+          <p>₦4,000 per session</p>
+          <label><input type="checkbox" class="item-checkbox" data-item="kettle" data-price="4000"> Select</label>
+        </article>
+        <article class="item-card">
+          <img src="https://via.placeholder.com/320x220/3b82f6/ffffff?text=Fan" alt="Fan">
+          <h4>Standing Fan</h4>
+          <p>₦6,000 per session</p>
+          <label><input type="checkbox" class="item-checkbox" data-item="fan" data-price="6000"> Select</label>
+        </article>
+        <article class="item-card">
+          <img src="https://via.placeholder.com/320x220/6366f1/ffffff?text=Lamp" alt="Lamp">
+          <h4>Reading Lamp</h4>
+          <p>₦2,000 per session</p>
+          <label><input type="checkbox" class="item-checkbox" data-item="lamp" data-price="2000"> Select</label>
+        </article>
+      </div>
+    </section>
+
+    <section class="container booking-form" id="booking-form">
+      <div class="section-headline">
+        <h2>Complete your booking</h2>
+        <p>Fill in your details and submit your reservation for confirmation.</p>
+      </div>
+      <div class="section-surface">
+        <form id="hostel-form">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="matric-number">Matric Number</label>
+              <input type="text" id="matric-number" name="matricNumber" required>
+            </div>
+            <div class="form-group">
+              <label for="jamb-phone">JAMB Phone Number</label>
+              <input type="tel" id="jamb-phone" name="jambPhone" required>
+            </div>
+            <div class="form-group">
+              <label for="session">Academic Session</label>
+              <select id="session" name="session" required>
+                <option value="">Select Session</option>
+                <option value="2024/2025">2024/2025</option>
+                <option value="2025/2026">2025/2026</option>
+                <option value="2026/2027">2026/2027</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Selected Room</label>
+              <div class="status-pill" id="selected-room-pill">No room selected</div>
+            </div>
+          </div>
+          <button type="submit" class="btn primary" style="width:100%;">Submit Booking</button>
+          <div id="booking-result" class="booking-result"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="container section-surface-alt" id="booking-summary" style="display:none;">
+      <div class="section-headline">
+        <h2>Booking Summary</h2>
+        <p>Review your reservation details and next steps below.</p>
+      </div>
+      <div id="summary-content"></div>
+      <button class="btn primary print-btn" onclick="window.print()">Print Booking Receipt</button>
+    </section>
+  </main>
+
+  <footer class="site-footer hostel-footer">
+    <div class="container">
+      <p>© 2026 Northward School of Management and Health Technology. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    let selectedBlock = null;
+    let selectedRoom = null;
+    let selectedItems = [];
+
+    const blockCards = document.querySelectorAll('.block-card');
+    const roomOptions = document.querySelectorAll('.room-option');
+    const selectedRoomPill = document.getElementById('selected-room-pill');
+
+    blockCards.forEach(card => {
+      card.addEventListener('click', function() {
+        blockCards.forEach(c => c.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedBlock = this.dataset.block;
+        document.getElementById('rooms-section').style.display = 'block';
+      });
+    });
+
+    roomOptions.forEach(option => {
+      option.addEventListener('click', function() {
+        roomOptions.forEach(o => o.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedRoom = this.dataset.room;
+        selectedRoomPill.textContent = `Block ${selectedBlock} • Room ${selectedRoom}`;
+      });
+    });
+
+    document.querySelectorAll('.item-checkbox').forEach(checkbox => {
+      checkbox.addEventListener('change', function() {
+        const item = this.dataset.item;
+        const price = parseInt(this.dataset.price, 10);
+        if (this.checked) {
+          selectedItems.push({ item, price });
+        } else {
+          selectedItems = selectedItems.filter(i => i.item !== item);
+        }
+      });
+    });
+
+    document.getElementById('hostel-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (!selectedBlock || !selectedRoom) {
+        alert('Please select a block and room.');
+        return;
+      }
+      const formData = new FormData(this);
+      const bookingData = {
+        matricNumber: formData.get('matricNumber'),
+        jambPhone: formData.get('jambPhone'),
+        session: formData.get('session'),
+        block: selectedBlock,
+        room: selectedRoom,
+        items: selectedItems
+      };
+      try {
+        const response = await fetch('/api/hostel/book', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bookingData)
+        });
+        const result = await response.json();
+        if (response.ok) {
+          displayBookingSummary(bookingData, result.bookingId || 'N/A');
+          document.getElementById('booking-result').innerHTML = '<p style="color:#16a34a;">Booking submitted successfully!</p>';
+        } else {
+          document.getElementById('booking-result').innerHTML = `<p style="color:#dc2626;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('booking-result').innerHTML = '<p style="color:#dc2626;">Failed to submit booking.</p>';
+      }
+    });
+
+    function displayBookingSummary(bookingData, bookingId) {
+      const blockPrices = { A: 50000, B: 40000, C: 30000, D: 25000 };
+      const blockNames = { A: 'Premium Block', B: 'Standard Block', C: 'Economy Block', D: 'Basic Block' };
+      const hostelFee = blockPrices[bookingData.block];
+      const itemsTotal = bookingData.items.reduce((sum, item) => sum + item.price, 0);
+      const totalAmount = hostelFee + itemsTotal;
+      const rows = bookingData.items.map(item => `
+        <tr>
+          <td>${item.item.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</td>
+          <td style="text-align:right;">${item.price.toLocaleString()}</td>
+        </tr>
+      `).join('');
+      const summaryHtml = `
+        <div class="section-surface">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
+            <div>
+              <p><strong>Booking ID:</strong> ${bookingId}</p>
+              <p><strong>Matric Number:</strong> ${bookingData.matricNumber}</p>
+              <p><strong>JAMB Phone:</strong> ${bookingData.jambPhone}</p>
+              <p><strong>Academic Session:</strong> ${bookingData.session}</p>
+            </div>
+            <div>
+              <p><strong>Booking Date:</strong> ${new Date().toLocaleDateString()}</p>
+              <p><strong>Hostel Block:</strong> Block ${bookingData.block} (${blockNames[bookingData.block]})</p>
+              <p><strong>Room Number:</strong> ${bookingData.room}</p>
+              <p><strong>Status:</strong> <span class="status-chip">Pending Confirmation</span></p>
+            </div>
+          </div>
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th style="text-align:right;">Amount (₦)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hostel Accommodation (${blockNames[bookingData.block]})</td>
+                <td style="text-align:right;">${hostelFee.toLocaleString()}</td>
+              </tr>
+              ${rows}
+              <tr>
+                <td><strong>Total Amount Due</strong></td>
+                <td style="text-align:right; color:#0b3d91;"><strong>${totalAmount.toLocaleString()}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:1.5rem; padding:1rem; background:#fff7ed; border:1px solid rgba(217,119,6,0.18); border-radius:18px; color:#475569;">
+            <p style="margin:0;"><strong>Important:</strong> This booking is pending administrative confirmation. Please proceed to the bursary for payment once approved and keep this receipt on file.</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('summary-content').innerHTML = summaryHtml;
+      document.getElementById('booking-summary').style.display = 'block';
+      window.scrollTo({ top: document.getElementById('booking-summary').offsetTop - 80, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>

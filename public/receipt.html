@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Payment Receipt - NORTHWARD SCHOOLS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/css/styles.css">
+
+</head>
+<body class="page-receipt">
+  <header class="site-header" id="siteHeader">
+    <div class="top-bar">
+      <div class="container header-top">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Northward logo" class="logo" onerror="this.style.display='none'">
+          <div class="brand-text">
+            <div class="full-name">Northward School of Management and<br>Health Technology Nigeria</div>
+            <div class="org-sub">Ministry of Works Road, Igoli, Ogoja, Cross River State, Nigeria</div>
+          </div>
+        </div>
+      </div>
+      <div class="container header-bottom">
+        <nav class="main-nav" id="mainNav">
+          <a href="/">Home</a>
+          <a href="/about.html">About Us</a>
+          <a href="/departments.html">Departments</a>
+          <a href="/admission.html">Admissions</a>
+          <a href="/academics.html">Academics</a>
+          <a href="/campus.html">Campus Life</a>
+          <a href="/hostel.html">Hostel</a>
+          <a href="/news.html">News &amp; Events</a>
+          <a href="/contact.html">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn primary" href="/admission.html">Apply Now</a>
+          <a class="btn outline" href="/portal.html">Student Portal</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </header>
+  <div class="container page-panel">
+    <div class="receipt">
+      <div class="header">
+      <h1>NORTHWARD SCHOOLS AND MANAGEMENT SCIENCE</h1>
+      <p>Payment Receipt</p>
+    </div>
+    
+    <div class="details">
+      <h3>Receipt Details</h3>
+      <p><strong>Receipt Number:</strong> <span id="receipt-number"></span></p>
+      <p><strong>Student Name:</strong> <span id="student-name"></span></p>
+      <p><strong>Matric Number:</strong> <span id="matric-number"></span></p>
+      <p><strong>Payment Type:</strong> <span id="payment-type"></span></p>
+      <p><strong>Amount:</strong> ₦<span id="amount"></span></p>
+      <p><strong>Reference:</strong> <span id="reference"></span></p>
+      <p><strong>Gateway:</strong> <span id="gateway"></span></p>
+      <p><strong>Status:</strong> <span id="status"></span></p>
+      <p><strong>Date:</strong> <span id="date"></span></p>
+    </div>
+    
+    <div class="footer">
+      <p>This is an official receipt. Please keep for your records.</p>
+      <p>Generated on: <span id="generated-date"></span></p>
+    </div>
+  </div>
+  
+  <div class="no-print">
+    <button onclick="window.print()">Print Receipt</button>
+    <button onclick="window.close()">Close</button>
+  </div>
+  </div>
+  <script src="/js/main.js"></script>
+  <script>
+    // Get payment ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentId = urlParams.get('payment');
+
+    async function loadReceipt() {
+      if (!paymentId) {
+        document.body.innerHTML = '<h1>Invalid Receipt</h1>';
+        return;
+      }
+
+      try {
+        const resp = await fetch(`/api/student/receipt/${paymentId}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        if (data.receipt) {
+          const r = data.receipt;
+          document.getElementById('receipt-number').textContent = `REC${paymentId}`;
+          document.getElementById('student-name').textContent = r.student_name;
+          document.getElementById('matric-number').textContent = r.matric_number;
+          document.getElementById('payment-type').textContent = r.payment_type || 'School Fees';
+          document.getElementById('amount').textContent = r.amount;
+          document.getElementById('reference').textContent = r.remit_ref;
+          document.getElementById('gateway').textContent = r.gateway;
+          document.getElementById('status').textContent = r.paid ? 'Paid' : 'Pending';
+          document.getElementById('date').textContent = new Date(r.created_at).toLocaleDateString();
+          document.getElementById('generated-date').textContent = new Date().toLocaleString();
+        } else {
+          document.body.innerHTML = '<h1>Receipt Not Found</h1>';
+        }
+      } catch (error) {
+        document.body.innerHTML = '<h1>Error Loading Receipt</h1>';
+      }
+    }
+
+    loadReceipt();
+  </script>
+</body>
+</html>

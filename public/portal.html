@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Student Portal - NORTHWARD SCHOOLS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="top-bar">
+      <div class="container header-top">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Northward logo" class="logo" onerror="this.style.display='none'">
+          <div class="brand-text">
+            <div class="full-name">Northward School of Management and<br>Health Technology Nigeria</div>
+            <div class="org-sub">Ministry of Works Road, Igoli, Ogoja, Cross River State, Nigeria</div>
+          </div>
+        </div>
+      </div>
+      <div class="container header-bottom">
+        <nav class="main-nav" id="mainNav">
+          <a href="/">Home</a>
+          <a href="/about.html">About Us</a>
+          <a href="/departments.html">Departments</a>
+          <a href="/admission.html">Admissions</a>
+          <a href="/academics.html">Academics</a>
+          <a href="/campus.html">Campus Life</a>
+          <a href="/hostel.html">Hostel</a>
+          <a href="/news.html">News &amp; Events</a>
+          <a href="/contact.html">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn primary" href="/admission.html">Apply Now</a>
+          <a class="btn outline" href="/portal.html">Student Portal</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="hero">
+    <div class="container">
+      <h2>Northward Portal</h2>
+      <p>Sign in to access your account</p>
+
+      <div id="login-section">
+        <form id="loginForm">
+          <label>Username/Matric/Reference Code: <input name="identifier" required></label><br>
+          <label id="password-label">Password/Phone: <input name="password" type="password" required></label><br>
+          <label>Role:
+            <select name="role" required>
+              <option value="student">Returning Student</option>
+              <option value="applicant">Applicant</option>
+              <option value="new_student">New Student</option>
+              <option value="lecturer">Lecturer</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </label><br>
+          <button type="submit">Sign In</button>
+        </form>
+        <div id="login-result"></div>
+      </div>
+
+      <div id="dashboard" style="display:none;">
+        <h3>Welcome, <span id="user-name"></span>!</h3>
+        <button onclick="logout()" style="float:right;">Logout</button>
+        <div id="dashboard-content"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer container">
+    <p>&copy; NORTHWARD SCHOOLS AND MANAGEMENT SCIENCE — 2026</p>
+  </footer>
+  <script src="/js/main.js"></script>
+  <script>
+    const loginSection = document.getElementById('login-section');
+    const dashboard = document.getElementById('dashboard');
+    const userName = document.getElementById('user-name');
+    const dashboardContent = document.getElementById('dashboard-content');
+
+    // Check if already logged in
+    const token = localStorage.getItem('token');
+    if (token) {
+      showDashboard(token);
+    }
+
+    document.querySelector('select[name="role"]').addEventListener('change', (e) => {
+      const label = document.getElementById('password-label');
+      if (e.target.value === 'admin') {
+        label.innerHTML = 'Password: <input name="password" type="password" required>';
+      } else {
+        label.innerHTML = 'Password/Phone: <input name="password" type="password" required>';
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const data = {
+        identifier: formData.get('identifier'),
+        password: formData.get('password'),
+        role: formData.get('role')
+      };
+
+      const resp = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await resp.json();
+      const resultDiv = document.getElementById('login-result');
+      if (result.token) {
+        localStorage.setItem('token', result.token);
+        showDashboard(result.token);
+      } else {
+        resultDiv.textContent = 'Login failed: ' + (result.error || 'Invalid credentials');
+      }
+    });
+
+    async function showDashboard(token) {
+      // Decode token to get user info (simple, in production verify on server)
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      userName.textContent = payload.username || payload.identifier;
+
+      loginSection.style.display = 'none';
+      dashboard.style.display = 'block';
+
+      // Load dashboard content based on role
+      if (payload.role === 'admin') {
+        dashboardContent.innerHTML = `
+          <h4>Admin Dashboard</h4>
+          <div class="admin-tabs">
+            <button onclick="showAdminTab('criteria')">Admission Criteria</button>
+            <button onclick="showAdminTab('manage')">Manage Applicants</button>
+            <button onclick="showAdminTab('courses')">Manage Courses</button>
+            <button onclick="showAdminTab('lecturers')">Manage Lecturers</button>
+            <button onclick="showAdminTab('results')">Input Exam Results</button>
+            <button onclick="showAdminTab('failed')">Filter Failed Students</button>
+            <button onclick="showAdminTab('hostel')">Manage Hostel Bookings</button>
+            <button onclick="showAdminTab('fees')">Manage School Fees</button>
+            <button onclick="showAdminTab('export')">Export Results</button>
+            <button onclick="showAdminTab('password')">Change Password</button>
+          </div>
+          <div id="admin-tab-content">
+            <div id="criteria-tab" class="tab-panel">
+              <h5>Set Admission Criteria</h5>
+              <label>Minimum JAMB Score: <input id="min-jamb" type="number" value="130"></label><br>
+              <label>Max Admissions: <input id="max-admissions" type="number" value="20"></label><br>
+              <button onclick="setCriteria()">Set Criteria</button>
+              <div id="criteria-result"></div>
+            </div>
+            <div id="manage-tab" class="tab-panel" style="display:none;">
+              <h5>Manage Applicants</h5>
+              <button onclick="loadApplicants()">Load All Applicants</button>
+              <div id="applicants-list"></div>
+            </div>
+            <div id="results-tab" class="tab-panel" style="display:none;">
+              <h5>Input Student Results</h5>
+              <label>Student Matric: <input id="student-matric"></label><br>
+              <label>Course Code: <input id="course-code"></label><br>
+              <label>Semester: <input id="semester"></label><br>
+              <label>CA Score: <input id="ca-score" type="number"></label><br>
+              <label>Exam Score: <input id="exam-score" type="number"></label><br>
+              <button onclick="inputResult()">Submit Result</button>
+              <div id="result-result"></div>
+            </div>
+            <div id="lecturers-tab" class="tab-panel" style="display:none;">
+              <h5>Manage Lecturers</h5>
+              <button onclick="loadLecturers()">Load Lecturers</button>
+              <div id="lecturers-list"></div>
+              <h6>Create New Lecturer</h6>
+              <label>Course Code: <input id="lecturer-course-code"></label><br>
+              <label>Password: <input id="lecturer-password" type="password"></label><br>
+              <label>Email: <input id="lecturer-email" type="email"></label><br>
+              <label>Phone: <input id="lecturer-phone"></label><br>
+              <button onclick="createLecturer()">Create Lecturer</button>
+              <div id="lecturer-result"></div>
+            </div>
+            <div id="courses-tab" class="tab-panel" style="display:none;">
+              <h5>Manage Courses</h5>
+              <label>Year: 
+                <select id="course-year">
+                  <option value="100">Year 1</option>
+                  <option value="200">Year 2</option>
+                  <option value="300">Year 3</option>
+                  <option value="400">Year 4</option>
+                </select>
+              </label><br>
+              <label>Semester: 
+                <select id="course-semester">
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                </select>
+              </label><br>
+              <label>Department: 
+                <select id="course-department">
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Business Administration">Business Administration</option>
+                  <option value="Health Science">Health Science</option>
+                </select>
+              </label><br>
+              <button onclick="loadCourses()">Load Courses</button>
+              <div id="courses-list-admin"></div>
+              <h6>Add New Course</h6>
+              <label>Course Code: <input id="new-course-code"></label><br>
+              <label>Course Title: <input id="new-course-title"></label><br>
+              <label>Credit Units: <input id="new-course-credits" type="number"></label><br>
+              <button onclick="addCourse()">Add Course</button>
+              <div id="course-result"></div>
+            </div>
+            <div id="failed-tab" class="tab-panel" style="display:none;">
+              <h5>Filter Failed Students</h5>
+              <label>Year: 
+                <select id="failed-year">
+                  <option value="100">Year 1</option>
+                  <option value="200">Year 2</option>
+                  <option value="300">Year 3</option>
+                  <option value="400">Year 4</option>
+                </select>
+              </label><br>
+              <label>Semester: 
+                <select id="failed-semester">
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                </select>
+              </label><br>
+              <label>Department: 
+                <select id="failed-department">
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Business Administration">Business Administration</option>
+                  <option value="Health Science">Health Science</option>
+                </select>
+              </label><br>
+              <label>Session: <input id="failed-session" placeholder="e.g., 2024/2025"></label><br>
+              <button onclick="filterFailedStudents()">Filter Failed Students</button>
+              <div id="failed-students-list"></div>
+            </div>
+            <div id="hostel-tab" class="tab-panel" style="display:none;">
+              <h5>Manage Hostel Bookings</h5>
+              <button onclick="loadHostelBookings()">Load All Bookings</button>
+              <div id="hostel-bookings-list"></div>
+            </div>
+            <div id="fees-tab" class="tab-panel" style="display:none;">
+              <h5>Manage School Fees</h5>
+              <button onclick="loadSchoolFees()">Load School Fees</button>
+              <div id="school-fees-list"></div>
+            </div>
+            <div id="results-tab" class="tab-panel" style="display:none;">
+              <h5>Input Exam Results</h5>
+              <label>Department: 
+                <select id="result-department">
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Business Administration">Business Administration</option>
+                  <option value="Health Science">Health Science</option>
+                </select>
+              </label><br>
+              <label>Semester: <input id="result-semester" placeholder="e.g., 1 or 2"></label><br>
+              <label>Session: <input id="result-session" placeholder="e.g., 2024/2025"></label><br>
+              <button onclick="loadCoursesForResults()">Load Courses</button>
+              <div id="courses-list"></div>
+            </div>
+            <div id="export-tab" class="tab-panel" style="display:none;">
+              <h5>Export Results to Excel</h5>
+              <label>Department: 
+                <select id="export-department">
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Business Administration">Business Administration</option>
+                  <option value="Health Science">Health Science</option>
+                </select>
+              </label><br>
+              <label>Semester: <input id="export-semester" placeholder="e.g., 1 or 2"></label><br>
+              <label>Session: <input id="export-session" placeholder="e.g., 2024/2025"></label><br>
+              <button onclick="exportResults()">Export to Excel</button>
+              <div id="export-result"></div>
+            </div>
+            <div id="password-tab" class="tab-panel" style="display:none;">
+              <h5>Change Admin Password</h5>
+              <label>Current Password: <input id="current-password" type="password"></label><br>
+              <label>New Password: <input id="new-password" type="password"></label><br>
+              <label>Confirm New Password: <input id="confirm-password" type="password"></label><br>
+              <button onclick="changePassword()">Change Password</button>
+              <div id="password-result"></div>
+            </div>
+          </div>
+        `;
+      } else if (payload.role === 'applicant') {
+        dashboardContent.innerHTML = `
+          <h4>Applicant Dashboard</h4>
+          <p>Check your admission status and payment information.</p>
+          <button onclick="checkStatus()">Check Status</button>
+          <div id="status-result"></div>
+        `;
+      } else if (payload.role === 'student') {
+        dashboardContent.innerHTML = `
+          <h4>Student Dashboard</h4>
+          <div id="student-details" style="background:#f0f8ff; padding:1rem; margin-bottom:1rem; border-radius:4px;">
+            <h5>Student Information</h5>
+            <div id="student-info">Loading...</div>
+          </div>
+          <div class="dashboard-tabs">
+            <button onclick="showTab('status')">Admission Status</button>
+            <button onclick="showTab('payments')">Payment History</button>
+            <button onclick="showTab('hostel')">Hostel Confirmation</button>
+            <button onclick="showTab('fees')">Fee Receipts</button>
+            <button onclick="showTab('courses')">Course Registration</button>
+            <button onclick="showTab('results')">View Results</button>
+          </div>
+          <div id="tab-content">
+            <div id="status-tab" class="tab-panel">
+              <h5>Admission Status</h5>
+              <div id="admission-status">Loading...</div>
+            </div>
+            <div id="payments-tab" class="tab-panel" style="display:none;">
+              <h5>Payment History</h5>
+              <div id="payment-history">Loading...</div>
+            </div>
+            <div id="hostel-tab" class="tab-panel" style="display:none;">
+              <h5>Hostel Confirmation</h5>
+              <button onclick="loadHostelBookings()">Load My Bookings</button>
+              <div id="my-hostel-bookings"></div>
+            </div>
+            <div id="fees-tab" class="tab-panel" style="display:none;">
+              <h5>School Fee Receipts</h5>
+              <button onclick="loadFeeReceipts()">Load Fee Receipts</button>
+              <div id="my-fee-receipts"></div>
+            </div>
+            <div id="courses-tab" class="tab-panel" style="display:none;">
+              <h5>Course Registration</h5>
+              <label>Semester: <input id="reg-semester" placeholder="e.g., 2026/2027"></label><br>
+              <div id="available-courses">Loading courses...</div>
+              <button onclick="registerCourses()">Register Selected Courses</button>
+              <div id="registration-result"></div>
+            </div>
+            <div id="results-tab" class="tab-panel" style="display:none;">
+              <h5>View Results</h5>
+              <label>Select Semester: <select id="result-semester"></select></label><br>
+              <button onclick="viewResults()">View Results</button>
+              <div id="results-display"></div>
+            </div>
+          </div>
+        `;
+        loadStudentData(payload.identifier);
+      } else if (payload.role === 'new_student') {
+        dashboardContent.innerHTML = `
+          <h4>New Student Dashboard</h4>
+          <p>Complete your registration and access orientation materials.</p>
+          <button onclick="completeRegistration()">Complete Registration</button>
+        `;
+      } else if (payload.role === 'lecturer') {
+        dashboardContent.innerHTML = `
+          <h4>Lecturer Dashboard</h4>
+          <div class="dashboard-tabs">
+            <button onclick="showLecturerTab('results')">Input Results</button>
+            <button onclick="showLecturerTab('password')">Change Password</button>
+          </div>
+          <div id="lecturer-tab-content">
+            <div id="lecturer-results-tab" class="tab-panel">
+              <h5>Input Student Results</h5>
+              <label>Semester: <input id="lecturer-semester" placeholder="e.g., 1 or 2"></label><br>
+              <label>Session: <input id="lecturer-session" placeholder="e.g., 2024/2025"></label><br>
+              <button onclick="loadLecturerStudents()">Load Students</button>
+              <div id="lecturer-students-list"></div>
+            </div>
+            <div id="lecturer-password-tab" class="tab-panel" style="display:none;">
+              <h5>Change Lecturer Password</h5>
+              <label>Current Password: <input id="lecturer-current-password" type="password"></label><br>
+              <label>New Password: <input id="lecturer-new-password" type="password"></label><br>
+              <label>Confirm New Password: <input id="lecturer-confirm-password" type="password"></label><br>
+              <button onclick="changeLecturerPassword()">Change Password</button>
+              <div id="lecturer-password-result"></div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      location.reload();
+    }
+
+    // Placeholder functions
+    async function checkStatus() {
+      try {
+        const resp = await fetch('/api/applicant/status', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        let statusHtml = '<h5>Admission Status</h5>';
+        
+        if (data.status === 'pending') {
+          statusHtml += '<p style="color:orange;">Your application is under review.</p>';
+        } else if (data.status === 'admitted_pending') {
+          statusHtml += `
+            <p style="color:green; font-weight:bold;">Congratulations! You have been admitted to ${data.admission.course}</p>
+            <p>Admission Date: ${new Date(data.admission.date).toLocaleDateString()}</p>
+            <p>What would you like to do?</p>
+            <button onclick="acceptAdmission()" style="background:green; color:white; margin-right:10px;">Accept Admission</button>
+            <button onclick="rejectAdmission()" style="background:red; color:white;">Reject Admission</button>
+            <div id="admission-result"></div>
+          `;
+        } else if (data.status === 'accepted') {
+          statusHtml += `
+            <p style="color:green; font-weight:bold;">Admission Accepted!</p>
+            <p>Course: ${data.admission.course}</p>
+            <p>Matric Number: ${data.admission.matricNumber}</p>
+            <p>Accepted Date: ${new Date(data.admission.acceptedDate).toLocaleDateString()}</p>
+            <p style="color:blue;">You can now login as a student using your matric number and phone number.</p>
+          `;
+        } else if (data.status === 'rejected') {
+          statusHtml += '<p style="color:red;">You have rejected the admission offer.</p>';
+        }
+        
+        document.getElementById('status-result').innerHTML = statusHtml;
+      } catch (error) {
+        document.getElementById('status-result').innerHTML = '<p style="color:red;">Failed to load status</p>';
+      }
+    }
+
+    async function acceptAdmission() {
+      try {
+        const resp = await fetch('/api/admission/accept', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const result = await resp.json();
+        if (resp.ok) {
+          document.getElementById('admission-result').innerHTML = 
+            `<p style="color:green;">${result.message}</p>
+             <p style="color:blue;">Your Matric Number: ${result.matricNumber}</p>
+             <p>You can now login as a student.</p>`;
+          // Refresh status
+          setTimeout(() => checkStatus(), 2000);
+        } else {
+          document.getElementById('admission-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('admission-result').innerHTML = '<p style="color:red;">Failed to accept admission</p>';
+      }
+    }
+
+    async function rejectAdmission() {
+      if (confirm('Are you sure you want to reject this admission offer?')) {
+        try {
+          const resp = await fetch('/api/admission/reject', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+          });
+          const result = await resp.json();
+          if (resp.ok) {
+            document.getElementById('admission-result').innerHTML = `<p style="color:orange;">${result.message}</p>`;
+            // Refresh status
+            setTimeout(() => checkStatus(), 2000);
+          } else {
+            document.getElementById('admission-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+          }
+        } catch (error) {
+          document.getElementById('admission-result').innerHTML = '<p style="color:red;">Failed to reject admission</p>';
+        }
+      }
+    }
+
+    function viewCourses() {
+      alert('Courses feature coming soon');
+    }
+    function viewHostel() {
+      alert('Hostel feature coming soon');
+    }
+    function completeRegistration() {
+      alert('Registration completion coming soon');
+    }
+
+    // Lecturer Dashboard Functions
+    function showLecturerTab(tabName) {
+      const panels = document.querySelectorAll('#lecturer-tab-content .tab-panel');
+      panels.forEach(panel => panel.style.display = 'none');
+      document.getElementById('lecturer-' + tabName + '-tab').style.display = 'block';
+    }
+
+    async function loadLecturerStudents() {
+      const semester = document.getElementById('lecturer-semester').value;
+      const session = document.getElementById('lecturer-session').value;
+      
+      if (!semester || !session) {
+        alert('Please fill semester and session');
+        return;
+      }
+      
+      try {
+        const resp = await fetch(`/api/lecturer/course-students/${semester}/${session}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        const studentsHtml = `
+          <h6>Input Test and Exam Scores</h6>
+          <form id="lecturer-results-form">
+            ${data.students.map(s => `
+              <div style="border:1px solid #eee; padding:0.5rem; margin:0.5rem 0;">
+                <strong>${s.full_name} (${s.matric_number})</strong><br>
+                Current: Test: ${s.ca_score}, Exam: ${s.exam_score}, Total: ${s.total_score}, Grade: ${s.grade || 'N/A'}<br>
+                <label>Test Score: <input type="number" name="ca_${s.id}" min="0" max="40" value="${s.ca_score || 0}" required></label>
+                <label>Exam Score: <input type="number" name="exam_${s.id}" min="0" max="60" value="${s.exam_score || 0}" required></label>
+              </div>
+            `).join('')}
+            <button type="button" onclick="submitLecturerResults('${semester}', '${session}')">Submit Results</button>
+          </form>
+        `;
+        
+        document.getElementById('lecturer-students-list').innerHTML = studentsHtml;
+      } catch (error) {
+        document.getElementById('lecturer-students-list').innerHTML = '<p style="color:red;">Failed to load students</p>';
+      }
+    }
+
+    async function submitLecturerResults(semester, session) {
+      const form = document.getElementById('lecturer-results-form');
+      const formData = new FormData(form);
+      const results = [];
+      
+      for (let [key, value] of formData.entries()) {
+        if (key.startsWith('ca_') || key.startsWith('exam_')) {
+          const parts = key.split('_');
+          const type = parts[0];
+          const registrationId = parts[1];
+          
+          let result = results.find(r => r.registrationId == registrationId);
+          if (!result) {
+            result = { registrationId: parseInt(registrationId) };
+            results.push(result);
+          }
+          
+          if (type === 'ca') {
+            result.caScore = parseInt(value);
+          } else {
+            result.examScore = parseInt(value);
+          }
+        }
+      }
+      
+      try {
+        const resp = await fetch('/api/lecturer/input-results', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ semester, session, results })
+        });
+        const result = await resp.json();
+        alert(result.message || result.error);
+        loadLecturerStudents(); // Refresh
+      } catch (error) {
+        alert('Failed to submit results');
+      }
+    }
+
+    async function changeLecturerPassword() {
+      const currentPassword = document.getElementById('lecturer-current-password').value;
+      const newPassword = document.getElementById('lecturer-new-password').value;
+      const confirmPassword = document.getElementById('lecturer-confirm-password').value;
+      
+      if (!currentPassword || !newPassword || !confirmPassword) {
+        document.getElementById('lecturer-password-result').innerHTML = '<p style="color:red;">All fields are required</p>';
+        return;
+      }
+      
+      if (newPassword !== confirmPassword) {
+        document.getElementById('lecturer-password-result').innerHTML = '<p style="color:red;">New passwords do not match</p>';
+        return;
+      }
+      
+      try {
+        const resp = await fetch('/api/lecturer/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        const result = await resp.json();
+        if (resp.ok) {
+          document.getElementById('lecturer-password-result').innerHTML = '<p style="color:green;">Password changed successfully</p>';
+          // Clear form
+          document.getElementById('lecturer-current-password').value = '';
+          document.getElementById('lecturer-new-password').value = '';
+          document.getElementById('lecturer-confirm-password').value = '';
+        } else {
+          document.getElementById('lecturer-password-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('lecturer-password-result').innerHTML = '<p style="color:red;">Failed to change password</p>';
+      }
+    }
+
+    async function setCriteria() {
+      const minJamb = document.getElementById('min-jamb').value;
+      const maxAdmissions = document.getElementById('max-admissions').value;
+      const resp = await fetch('/api/admin/criteria', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ minJambScore: minJamb, maxAdmissions })
+      });
+      const result = await resp.json();
+      document.getElementById('criteria-result').textContent = result.message || result.error;
+    }
+
+    async function inputResult() {
+      const matric = document.getElementById('student-matric').value;
+      const courseCode = document.getElementById('course-code').value;
+      const semester = document.getElementById('semester').value;
+      const caScore = document.getElementById('ca-score').value;
+      const examScore = document.getElementById('exam-score').value;
+      const resp = await fetch('/api/admin/results', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ matric, courseCode, semester, caScore, examScore })
+      });
+      const result = await resp.json();
+      document.getElementById('result-result').textContent = result.message || result.error;
+    }
+
+    // Admin Dashboard Functions
+    function showAdminTab(tabName) {
+      const panels = document.querySelectorAll('.tab-panel');
+      panels.forEach(panel => panel.style.display = 'none');
+      document.getElementById(tabName + '-tab').style.display = 'block';
+    }
+
+    async function loadApplicants() {
+      const resp = await fetch('/api/admin/applicants', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const data = await resp.json();
+      const applicantsHtml = data.applicants.map(a => {
+        let status = 'Pending';
+        let statusColor = 'orange';
+        if (a.admitted) {
+          if (a.accepted === null) {
+            status = 'Admitted (Pending Response)';
+            statusColor = 'blue';
+          } else if (a.accepted) {
+            status = 'Accepted';
+            statusColor = 'green';
+          } else {
+            status = 'Rejected';
+            statusColor = 'red';
+          }
+        }
+        return `
+        <div class="applicant-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+          <h6>${a.full_name}</h6>
+          <p>JAMB: ${a.jamb_score} | Reg: ${a.jamb_reg}</p>
+          <p>Course: ${a.course_of_interest}</p>
+          <p>Status: <span style="color:${statusColor};">${status}</span></p>
+          ${a.matric_number ? `<p>Matric Number: ${a.matric_number}</p>` : ''}
+          <button onclick="admitApplicant(${a.id})" ${a.admitted ? 'disabled' : ''}>Admit</button>
+          <button onclick="deleteApplicant(${a.id})" style="background:red; color:white;">Delete</button>
+        </div>
+      `}).join('');
+      document.getElementById('applicants-list').innerHTML = applicantsHtml;
+    }
+
+    async function admitApplicant(applicantId) {
+      const resp = await fetch('/api/admin/admit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ applicantId })
+      });
+      const result = await resp.json();
+      alert(result.message || result.error);
+      loadApplicants(); // Refresh list
+    }
+
+    async function deleteApplicant(applicantId) {
+      if (confirm('Are you sure you want to delete this applicant?')) {
+        const resp = await fetch(`/api/admin/applicant/${applicantId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const result = await resp.json();
+        alert(result.message || result.error);
+        loadApplicants(); // Refresh list
+      }
+    }
+
+    async function changePassword() {
+      const currentPassword = document.getElementById('current-password').value;
+      const newPassword = document.getElementById('new-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+      
+      if (!currentPassword || !newPassword || !confirmPassword) {
+        document.getElementById('password-result').innerHTML = '<p style="color:red;">All fields are required</p>';
+        return;
+      }
+      
+      if (newPassword !== confirmPassword) {
+        document.getElementById('password-result').innerHTML = '<p style="color:red;">New passwords do not match</p>';
+        return;
+      }
+      
+      if (newPassword.length < 6) {
+        document.getElementById('password-result').innerHTML = '<p style="color:red;">New password must be at least 6 characters</p>';
+        return;
+      }
+      
+      try {
+        const resp = await fetch('/api/admin/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+        const result = await resp.json();
+        if (resp.ok) {
+          document.getElementById('password-result').innerHTML = '<p style="color:green;">Password changed successfully</p>';
+          // Clear form
+          document.getElementById('current-password').value = '';
+          document.getElementById('new-password').value = '';
+          document.getElementById('confirm-password').value = '';
+        } else {
+          document.getElementById('password-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('password-result').innerHTML = '<p style="color:red;">Failed to change password</p>';
+      }
+    }
+
+    // Lecturer Management Functions
+    async function loadLecturers() {
+      const resp = await fetch('/api/admin/lecturers', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const data = await resp.json();
+      const lecturersHtml = data.lecturers.map(l => `
+        <div class="lecturer-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+          <h6>${l.username} - ${l.course_title || 'N/A'}</h6>
+          <p>Department: ${l.department_name || 'N/A'}</p>
+          <p>Email: ${l.email || 'N/A'} | Phone: ${l.phone || 'N/A'}</p>
+          <button onclick="deleteLecturer(${l.id})" style="background:red; color:white;">Delete</button>
+        </div>
+      `).join('');
+      document.getElementById('lecturers-list').innerHTML = lecturersHtml;
+    }
+
+    async function createLecturer() {
+      const courseCode = document.getElementById('lecturer-course-code').value;
+      const password = document.getElementById('lecturer-password').value;
+      const email = document.getElementById('lecturer-email').value;
+      const phone = document.getElementById('lecturer-phone').value;
+      
+      if (!courseCode || !password) {
+        document.getElementById('lecturer-result').innerHTML = '<p style="color:red;">Course code and password are required</p>';
+        return;
+      }
+      
+      try {
+        const resp = await fetch('/api/admin/lecturers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ courseCode, password, email, phone })
+        });
+        const result = await resp.json();
+        if (resp.ok) {
+          document.getElementById('lecturer-result').innerHTML = '<p style="color:green;">Lecturer created successfully</p>';
+          loadLecturers();
+          // Clear form
+          document.getElementById('lecturer-course-code').value = '';
+          document.getElementById('lecturer-password').value = '';
+          document.getElementById('lecturer-email').value = '';
+          document.getElementById('lecturer-phone').value = '';
+        } else {
+          document.getElementById('lecturer-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('lecturer-result').innerHTML = '<p style="color:red;">Failed to create lecturer</p>';
+      }
+    }
+
+    async function deleteLecturer(lecturerId) {
+      if (confirm('Are you sure you want to delete this lecturer?')) {
+        const resp = await fetch(`/api/admin/lecturers/${lecturerId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const result = await resp.json();
+        alert(result.message || result.error);
+        loadLecturers();
+      }
+    }
+
+    // Result Input Functions
+    async function loadCoursesForResults() {
+      const department = document.getElementById('result-department').value;
+      const semester = document.getElementById('result-semester').value;
+      const session = document.getElementById('result-session').value;
+      
+      if (!department || !semester || !session) {
+        alert('Please fill all fields');
+        return;
+      }
+      
+      try {
+        const resp = await fetch(`/api/admin/courses/${encodeURIComponent(department)}/${semester}/${encodeURIComponent(session)}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        const coursesHtml = data.courses.map(c => `
+          <div class="course-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0; cursor:pointer;" onclick="loadCourseStudents(${c.id}, '${semester}', '${session}')">
+            <h6>${c.code} - ${c.title}</h6>
+            <p>Credit Units: ${c.credit_unit} | Students: ${c.student_count}</p>
+          </div>
+        `).join('');
+        
+        document.getElementById('courses-list').innerHTML = coursesHtml;
+      } catch (error) {
+        document.getElementById('courses-list').innerHTML = '<p style="color:red;">Failed to load courses</p>';
+      }
+    }
+
+    async function loadCourseStudents(courseId, semester, session) {
+      try {
+        const resp = await fetch(`/api/admin/course-students/${courseId}/${semester}/${session}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        const studentsHtml = `
+          <h6>Input Exam Scores</h6>
+          <form id="results-form">
+            ${data.students.map(s => `
+              <div style="border:1px solid #eee; padding:0.5rem; margin:0.5rem 0;">
+                <strong>${s.full_name} (${s.matric_number})</strong><br>
+                Current CA: ${s.ca_score}, Exam: ${s.exam_score}, Total: ${s.total_score}, Grade: ${s.grade || 'N/A'}<br>
+                <label>Exam Score: <input type="number" name="exam_${s.id}" min="0" max="100" required></label>
+              </div>
+            `).join('')}
+            <button type="button" onclick="submitExamResults(${courseId}, '${semester}', '${session}')">Submit Exam Results</button>
+          </form>
+        `;
+        
+        document.getElementById('courses-list').innerHTML = studentsHtml;
+      } catch (error) {
+        document.getElementById('courses-list').innerHTML = '<p style="color:red;">Failed to load students</p>';
+      }
+    }
+
+    async function submitExamResults(courseId, semester, session) {
+      const form = document.getElementById('results-form');
+      const formData = new FormData(form);
+      const results = [];
+      
+      for (let [key, value] of formData.entries()) {
+        if (key.startsWith('exam_')) {
+          const registrationId = key.replace('exam_', '');
+          results.push({
+            registrationId: parseInt(registrationId),
+            examScore: parseInt(value)
+          });
+        }
+      }
+      
+      try {
+        const resp = await fetch('/api/admin/input-results', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ courseId, semester, session, results })
+        });
+        const result = await resp.json();
+        alert(result.message || result.error);
+        loadCoursesForResults(); // Refresh
+      } catch (error) {
+        alert('Failed to submit results');
+      }
+    }
+
+    // Export Functions
+    async function exportResults() {
+      const department = document.getElementById('export-department').value;
+      const semester = document.getElementById('export-semester').value;
+      const session = document.getElementById('export-session').value;
+      
+      if (!department || !semester || !session) {
+        document.getElementById('export-result').innerHTML = '<p style="color:red;">Please fill all fields</p>';
+        return;
+      }
+      
+      try {
+        // Get all results for the department/semester/session
+        const resp = await fetch(`/api/admin/export-results/${encodeURIComponent(department)}/${semester}/${encodeURIComponent(session)}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `results_${department}_${session}_sem${semester}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+          document.getElementById('export-result').innerHTML = '<p style="color:green;">Results exported successfully</p>';
+        } else {
+          const result = await resp.json();
+          document.getElementById('export-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('export-result').innerHTML = '<p style="color:red;">Failed to export results</p>';
+      }
+    }
+
+    // Course Management Functions
+    async function loadCourses() {
+      const year = document.getElementById('course-year').value;
+      const semester = document.getElementById('course-semester').value;
+      const department = document.getElementById('course-department').value;
+      
+      try {
+        const resp = await fetch(`/api/admin/courses/${encodeURIComponent(department)}/${semester}/${year}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        const coursesHtml = data.courses.map(c => `
+          <div class="course-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+            <h6>${c.code} - ${c.title}</h6>
+            <p>Credit Units: ${c.credit_unit} | Level: ${c.level}</p>
+            <button onclick="deleteCourse(${c.id})" style="background:red; color:white;">Remove Course</button>
+          </div>
+        `).join('');
+        
+        document.getElementById('courses-list-admin').innerHTML = coursesHtml;
+      } catch (error) {
+        document.getElementById('courses-list-admin').innerHTML = '<p style="color:red;">Failed to load courses</p>';
+      }
+    }
+
+    async function addCourse() {
+      const year = document.getElementById('course-year').value;
+      const semester = document.getElementById('course-semester').value;
+      const department = document.getElementById('course-department').value;
+      const code = document.getElementById('new-course-code').value;
+      const title = document.getElementById('new-course-title').value;
+      const credits = document.getElementById('new-course-credits').value;
+      
+      if (!code || !title || !credits) {
+        document.getElementById('course-result').innerHTML = '<p style="color:red;">All fields are required</p>';
+        return;
+      }
+      
+      try {
+        const resp = await fetch('/api/admin/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+          body: JSON.stringify({ department, year, semester, code, title, credits: parseInt(credits) })
+        });
+        const result = await resp.json();
+        if (resp.ok) {
+          document.getElementById('course-result').innerHTML = '<p style="color:green;">Course added successfully</p>';
+          loadCourses();
+          // Clear form
+          document.getElementById('new-course-code').value = '';
+          document.getElementById('new-course-title').value = '';
+          document.getElementById('new-course-credits').value = '';
+        } else {
+          document.getElementById('course-result').innerHTML = `<p style="color:red;">${result.error}</p>`;
+        }
+      } catch (error) {
+        document.getElementById('course-result').innerHTML = '<p style="color:red;">Failed to add course</p>';
+      }
+    }
+
+    async function deleteCourse(courseId) {
+      if (confirm('Are you sure you want to remove this course?')) {
+        const resp = await fetch(`/api/admin/courses/${courseId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const result = await resp.json();
+        alert(result.message || result.error);
+        loadCourses();
+      }
+    }
+
+    // Filter Failed Students Functions
+    async function filterFailedStudents() {
+      const year = document.getElementById('failed-year').value;
+      const semester = document.getElementById('failed-semester').value;
+      const department = document.getElementById('failed-department').value;
+      const session = document.getElementById('failed-session').value;
+      
+      if (!session) {
+        document.getElementById('failed-students-list').innerHTML = '<p style="color:red;">Session is required</p>';
+        return;
+      }
+      
+      try {
+        const resp = await fetch(`/api/admin/failed-students/${encodeURIComponent(department)}/${semester}/${encodeURIComponent(session)}/${year}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+        
+        const studentsHtml = data.students.map(s => `
+          <div class="failed-student-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+            <h6>${s.full_name} (${s.matric_number})</h6>
+            <p>Course: ${s.course_code} - ${s.course_title}</p>
+            <p>Total Score: ${s.total_score} | Grade: ${s.grade}</p>
+            <p>Semester: ${s.semester} | Session: ${s.session}</p>
+          </div>
+        `).join('');
+        
+        document.getElementById('failed-students-list').innerHTML = studentsHtml || '<p>No failed students found</p>';
+      } catch (error) {
+        document.getElementById('failed-students-list').innerHTML = '<p style="color:red;">Failed to load failed students</p>';
+      }
+    }
+
+    // Hostel Management Functions
+    async function loadHostelBookings() {
+      try {
+        const resp = await fetch('/api/admin/hostel-bookings', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const bookingsHtml = data.bookings.map(b => {
+          const statusColor = b.status === 'confirmed' ? 'green' : 'orange';
+          const totalAmount = b.hostel_fee + b.items_total;
+
+          return `
+            <div class="booking-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+              <h6>Booking #${b.id} - ${b.full_name} (${b.matric_number})</h6>
+              <p>Block ${b.block}, Room ${b.room} | Session: ${b.session}</p>
+              <p>Hostel Fee: ₦${b.hostel_fee.toLocaleString()} | Items: ₦${b.items_total.toLocaleString()}</p>
+              <p><strong>Total: ₦${totalAmount.toLocaleString()}</strong></p>
+              <p>Status: <span style="color:${statusColor};">${b.status}</span></p>
+              <p>Items: ${b.items_list || 'None'}</p>
+              ${b.status === 'pending' ? `<button onclick="confirmHostelBooking(${b.id})" style="background:green; color:white;">Confirm Booking</button>` : ''}
+              <button onclick="viewHostelBooking(${b.id})" style="background:blue; color:white;">View Details</button>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('hostel-bookings-list').innerHTML = bookingsHtml || '<p>No hostel bookings found</p>';
+      } catch (error) {
+        document.getElementById('hostel-bookings-list').innerHTML = '<p style="color:red;">Failed to load hostel bookings</p>';
+      }
+    }
+
+    async function confirmHostelBooking(bookingId) {
+      if (confirm('Are you sure you want to confirm this hostel booking?')) {
+        try {
+          const resp = await fetch(`/api/admin/hostel-bookings/${bookingId}/confirm`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+          });
+          const result = await resp.json();
+          alert(result.message || result.error);
+          loadHostelBookings();
+        } catch (error) {
+          alert('Failed to confirm booking');
+        }
+      }
+    }
+
+    async function viewHostelBooking(bookingId) {
+      try {
+        const resp = await fetch(`/api/admin/hostel-bookings/${bookingId}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const detailsHtml = `
+          <div style="border:2px solid #0b3d91; padding:20px; margin:20px 0;">
+            <h4>Booking Details #${data.booking.id}</h4>
+            <p><strong>Student:</strong> ${data.booking.full_name} (${data.booking.matric_number})</p>
+            <p><strong>Phone:</strong> ${data.booking.jamb_phone}</p>
+            <p><strong>Session:</strong> ${data.booking.session}</p>
+            <p><strong>Hostel:</strong> Block ${data.booking.block}, Room ${data.booking.room}</p>
+            <p><strong>Status:</strong> ${data.booking.status}</p>
+            <h5>Items Rented:</h5>
+            <ul>
+              ${data.items.map(item => `<li>${item.item_name} - ₦${item.price.toLocaleString()}</li>`).join('')}
+            </ul>
+            <p><strong>Total Amount:</strong> ₦${(data.booking.hostel_fee + data.items.reduce((sum, item) => sum + item.price, 0)).toLocaleString()}</p>
+          </div>
+        `;
+
+        document.getElementById('hostel-bookings-list').innerHTML = detailsHtml + '<button onclick="loadHostelBookings()">Back to List</button>';
+      } catch (error) {
+        alert('Failed to load booking details');
+      }
+    }
+
+    // School Fees Management Functions
+    async function loadSchoolFees() {
+      try {
+        const resp = await fetch('/api/admin/school-fees', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const feesHtml = data.fees.map(f => {
+          const statusColor = f.status === 'paid' ? 'green' : 'orange';
+
+          return `
+            <div class="fee-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+              <h6>${f.full_name} (${f.matric_number})</h6>
+              <p>Amount: ₦${f.amount.toLocaleString()} | Session: ${f.session}</p>
+              <p>Status: <span style="color:${statusColor};">${f.status}</span></p>
+              ${f.status === 'pending' ? `<button onclick="confirmFeePayment(${f.id})" style="background:green; color:white;">Confirm Payment</button>` : ''}
+              <button onclick="viewFeeDetails(${f.id})" style="background:blue; color:white;">View Details</button>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('school-fees-list').innerHTML = feesHtml || '<p>No school fee records found</p>';
+      } catch (error) {
+        document.getElementById('school-fees-list').innerHTML = '<p style="color:red;">Failed to load school fees</p>';
+      }
+    }
+
+    async function confirmFeePayment(feeId) {
+      if (confirm('Are you sure you want to confirm this fee payment?')) {
+        try {
+          const resp = await fetch(`/api/admin/school-fees/${feeId}/confirm`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+          });
+          const result = await resp.json();
+          alert(result.message || result.error);
+          loadSchoolFees();
+        } catch (error) {
+          alert('Failed to confirm payment');
+        }
+      }
+    }
+
+    async function viewFeeDetails(feeId) {
+      try {
+        const resp = await fetch(`/api/admin/school-fees/${feeId}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const detailsHtml = `
+          <div style="border:2px solid #0b3d91; padding:20px; margin:20px 0;">
+            <h4>Fee Payment Details</h4>
+            <p><strong>Student:</strong> ${data.fee.full_name} (${data.fee.matric_number})</p>
+            <p><strong>Amount:</strong> ₦${data.fee.amount.toLocaleString()}</p>
+            <p><strong>Session:</strong> ${data.fee.session}</p>
+            <p><strong>Status:</strong> ${data.fee.status}</p>
+            <p><strong>Payment Date:</strong> ${data.fee.created_at}</p>
+          </div>
+        `;
+
+        document.getElementById('school-fees-list').innerHTML = detailsHtml + '<button onclick="loadSchoolFees()">Back to List</button>';
+      } catch (error) {
+        alert('Failed to load fee details');
+      }
+    }
+
+    // Student Dashboard Functions
+    function showTab(tabName) {
+      const panels = document.querySelectorAll('.tab-panel');
+      panels.forEach(panel => panel.style.display = 'none');
+      document.getElementById(tabName + '-tab').style.display = 'block';
+    }
+
+    async function loadStudentData(matric) {
+      // Load student information
+      const infoResp = await fetch('/api/student/info', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const infoData = await infoResp.json();
+      document.getElementById('student-info').innerHTML = `
+        <p><strong>Name:</strong> ${infoData.full_name}</p>
+        <p><strong>Matric Number:</strong> ${infoData.matric_number}</p>
+        <p><strong>JAMB Reg:</strong> ${infoData.jamb_reg}</p>
+        <p><strong>JAMB Score:</strong> ${infoData.jamb_score}</p>
+        <p><strong>Course:</strong> ${infoData.course_of_interest}</p>
+        <p><strong>Email:</strong> ${infoData.email}</p>
+        <p><strong>Phone:</strong> ${infoData.phone}</p>
+        <p><strong>State:</strong> ${infoData.state_of_origin}</p>
+        <p><strong>LGA:</strong> ${infoData.lga}</p>
+        <p><strong>Address:</strong> ${infoData.address}</p>
+      `;
+
+      // Load admission status
+      const statusResp = await fetch('/api/student/status', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const statusData = await statusResp.json();
+      document.getElementById('admission-status').innerHTML = statusData.admitted ? 
+        `<p>✅ Admitted to: ${statusData.course}</p><p>Matric Number: ${statusData.matric}</p>` : 
+        '<p>❌ Not yet admitted</p>';
+
+      // Load payment history
+      const paymentResp = await fetch('/api/student/payments', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const paymentData = await paymentResp.json();
+      const paymentHtml = paymentData.payments.map(p => 
+        `<div class="payment-item">
+          <p>Amount: ₦${p.amount} - ${p.gateway} - ${p.paid ? 'Paid' : 'Pending'}</p>
+          <button onclick="printReceipt(${p.id})">Print Receipt</button>
+        </div>`
+      ).join('');
+      document.getElementById('payment-history').innerHTML = paymentHtml || 'No payments found';
+
+      // Load available courses
+      const coursesResp = await fetch('/api/student/courses', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const coursesData = await coursesResp.json();
+      const coursesHtml = coursesData.courses.map(c => 
+        `<label><input type="checkbox" value="${c.id}"> ${c.code} - ${c.title} (${c.credit_unit} units)</label><br>`
+      ).join('');
+      document.getElementById('available-courses').innerHTML = coursesHtml;
+
+      // Load semesters for results
+      const semestersResp = await fetch('/api/student/semesters', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const semestersData = await semestersResp.json();
+      const semesterSelect = document.getElementById('result-semester');
+      semesterSelect.innerHTML = semestersData.semesters.map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+
+    async function registerCourses() {
+      const semester = document.getElementById('reg-semester').value;
+      const selectedCourses = Array.from(document.querySelectorAll('#available-courses input:checked')).map(cb => cb.value);
+      
+      const resp = await fetch('/api/student/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+        body: JSON.stringify({ semester, courseIds: selectedCourses })
+      });
+      const result = await resp.json();
+      document.getElementById('registration-result').textContent = result.message || result.error;
+    }
+
+    async function viewResults() {
+      const semester = document.getElementById('result-semester').value;
+      const resp = await fetch(`/api/student/results?semester=${semester}`, {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const resultData = await resp.json();
+      const resultsHtml = resultData.results.map(r => 
+        `<div class="result-item">
+          <p>${r.course_code} - ${r.title}</p>
+          <p>CA: ${r.ca_score}, Exam: ${r.exam_score}, Total: ${r.ca_score + r.exam_score}</p>
+        </div>`
+      ).join('');
+      document.getElementById('results-display').innerHTML = resultsHtml || 'No results found for this semester';
+    }
+
+    async function printReceipt(paymentId) {
+      window.open(`/receipt.html?payment=${paymentId}`, '_blank');
+    }
+
+    // Student Hostel Functions
+    async function loadHostelBookings() {
+      try {
+        const resp = await fetch('/api/student/hostel-bookings', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const bookingsHtml = data.bookings.map(b => {
+          const statusColor = b.status === 'confirmed' ? 'green' : 'orange';
+          const totalAmount = b.hostel_fee + b.items_total;
+
+          return `
+            <div class="booking-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+              <h6>Booking #${b.id} - Block ${b.block}, Room ${b.room}</h6>
+              <p>Session: ${b.session} | Status: <span style="color:${statusColor};">${b.status}</span></p>
+              <p>Total Amount: ₦${totalAmount.toLocaleString()}</p>
+              ${b.status === 'confirmed' ? `<button onclick="printHostelConfirmation(${b.id})" style="background:blue; color:white;">Print Confirmation</button>` : '<em>Waiting for admin confirmation</em>'}
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('my-hostel-bookings').innerHTML = bookingsHtml || '<p>No hostel bookings found</p>';
+      } catch (error) {
+        document.getElementById('my-hostel-bookings').innerHTML = '<p style="color:red;">Failed to load hostel bookings</p>';
+      }
+    }
+
+    async function printHostelConfirmation(bookingId) {
+      try {
+        const resp = await fetch(`/api/student/hostel-confirmation/${bookingId}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const confirmationHtml = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 2px solid #0b3d91;">
+            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0b3d91; padding-bottom: 10px;">
+              <h1 style="color: #0b3d91; margin: 0;">NORTHWARD SCHOOLS AND MANAGEMENT SCIENCE</h1>
+              <h2 style="color: #666; margin: 5px 0;">Hostel Accommodation Confirmation</h2>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <p><strong>Booking ID:</strong> ${data.booking.id}</p>
+              <p><strong>Student Name:</strong> ${data.booking.full_name}</p>
+              <p><strong>Matric Number:</strong> ${data.booking.matric_number}</p>
+              <p><strong>Phone:</strong> ${data.booking.jamb_phone}</p>
+              <p><strong>Academic Session:</strong> ${data.booking.session}</p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <p><strong>Hostel Block:</strong> Block ${data.booking.block}</p>
+              <p><strong>Room Number:</strong> ${data.booking.room}</p>
+              <p><strong>Confirmation Date:</strong> ${new Date().toLocaleDateString()}</p>
+            </div>
+
+            <div style="border-top: 1px solid #ddd; padding-top: 15px;">
+              <h3 style="color: #0b3d91; margin-bottom: 10px;">Fee Breakdown:</h3>
+              <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                  <tr style="background: #0b3d91; color: white;">
+                    <th style="padding: 8px; text-align: left; border: 1px solid #ddd;">Item</th>
+                    <th style="padding: 8px; text-align: right; border: 1px solid #ddd;">Amount (₦)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd;">Hostel Accommodation</td>
+                    <td style="padding: 8px; text-align: right; border: 1px solid #ddd;">${data.booking.hostel_fee.toLocaleString()}</td>
+                  </tr>
+                  ${data.items.map(item => `
+                    <tr>
+                      <td style="padding: 8px; border: 1px solid #ddd;">${item.item_name}</td>
+                      <td style="padding: 8px; text-align: right; border: 1px solid #ddd;">${item.price.toLocaleString()}</td>
+                    </tr>
+                  `).join('')}
+                  <tr style="background: #f0f0f0; font-weight: bold;">
+                    <td style="padding: 8px; border: 1px solid #ddd;">TOTAL AMOUNT PAID</td>
+                    <td style="padding: 8px; text-align: right; border: 1px solid #ddd; color: #0b3d91;">${data.booking.total_amount.toLocaleString()}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 20px; padding: 15px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px;">
+              <p style="margin: 0; color: #155724;"><strong>✓ CONFIRMED:</strong> Your hostel accommodation has been officially confirmed.</p>
+              <p style="margin: 5px 0; color: #155724;">Please proceed to the hostel office for key collection.</p>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center; font-size: 12px; color: #666;">
+              <p>This is an official confirmation document. Keep for your records.</p>
+              <p>Generated on ${new Date().toLocaleString()}</p>
+            </div>
+          </div>
+        `;
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+          <html>
+            <head>
+              <title>Hostel Confirmation - ${data.booking.matric_number}</title>
+              <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                @media print { body { margin: 0; } }
+              </style>
+            </head>
+            <body>
+              ${confirmationHtml}
+            </body>
+          </html>
+        `);
+        printWindow.document.close();
+        printWindow.print();
+      } catch (error) {
+        alert('Failed to load confirmation details');
+      }
+    }
+
+    // Student Fee Receipt Functions
+    async function loadFeeReceipts() {
+      try {
+        const resp = await fetch('/api/student/fee-receipts', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const receiptsHtml = data.payments.map(p => {
+          return `
+            <div class="receipt-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+              <h6>Payment #${p.id} - ₦${p.amount.toLocaleString()}</h6>
+              <p>Gateway: ${p.gateway} | Reference: ${p.remit_ref}</p>
+              <p>Date: ${new Date(p.created_at).toLocaleDateString()}</p>
+              <button onclick="printFeeReceipt(${p.id})" style="background:blue; color:white;">Print Receipt</button>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('my-fee-receipts').innerHTML = receiptsHtml || '<p>No fee receipts found</p>';
+      } catch (error) {
+        document.getElementById('my-fee-receipts').innerHTML = '<p style="color:red;">Failed to load fee receipts</p>';
+      }
+    }
+
+    async function printFeeReceipt(feeId) {
+      try {
+        const resp = await fetch(`/api/student/fee-receipt/${feeId}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const receiptHtml = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 2px solid #0b3d91;">
+            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #0b3d91; padding-bottom: 10px;">
+              <h1 style="color: #0b3d91; margin: 0;">NORTHWARD SCHOOLS AND MANAGEMENT SCIENCE</h1>
+              <h2 style="color: #666; margin: 5px 0;">School Fee Payment Receipt</h2>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+              <p><strong>Receipt Number:</strong> ${data.fee.id}</p>
+              <p><strong>Student Name:</strong> ${data.fee.full_name}</p>
+              <p><strong>Matric Number:</strong> ${data.fee.matric_number}</p>
+              <p><strong>Payment Date:</strong> ${new Date(data.fee.created_at).toLocaleDateString()}</p>
+              <p><strong>Verification Date:</strong> ${data.fee.verified_at ? new Date(data.fee.verified_at).toLocaleDateString() : 'N/A'}</p>
+            </div>
+
+            <div style="border-top: 1px solid #ddd; padding-top: 15px;">
+              <h3 style="color: #0b3d91; margin-bottom: 10px;">Payment Details:</h3>
+              <table style="width: 100%; border-collapse: collapse;">
+                <tbody>
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd; font-weight: bold;">Amount Paid</td>
+                    <td style="padding: 8px; text-align: right; border: 1px solid #ddd; color: #0b3d91; font-weight: bold;">₦${data.fee.amount.toLocaleString()}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd;">Payment Gateway</td>
+                    <td style="padding: 8px; text-align: right; border: 1px solid #ddd;">${data.fee.gateway}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd;">Reference Number</td>
+                    <td style="padding: 8px; text-align: right; border: 1px solid #ddd;">${data.fee.remit_ref}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 20px; padding: 15px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px;">
+              <p style="margin: 0; color: #155724;"><strong>✓ PAYMENT CONFIRMED:</strong> This payment has been verified and processed.</p>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center; font-size: 12px; color: #666;">
+              <p>This is an official payment receipt. Keep for your records.</p>
+              <p>Generated on ${new Date().toLocaleString()}</p>
+            </div>
+          </div>
+        `;
+
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(`
+          <html>
+            <head>
+              <title>Fee Receipt - ${data.fee.matric_number}</title>
+              <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                @media print { body { margin: 0; } }
+              </style>
+            </head>
+            <body>
+              ${receiptHtml}
+            </body>
+          </html>
+        `);
+        printWindow.document.close();
+        printWindow.print();
+      } catch (error) {
+        alert('Failed to load receipt details');
+      }
+    }
+
+    // Tab switching function for student dashboard
+    function showTab(tabName) {
+      // Hide all tab panels
+      const panels = document.querySelectorAll('#tab-content .tab-panel');
+      panels.forEach(panel => panel.style.display = 'none');
+
+      // Show selected tab
+      const selectedTab = document.getElementById(tabName + '-tab');
+      if (selectedTab) {
+        selectedTab.style.display = 'block';
+      }
+
+      // Load data for specific tabs
+      if (tabName === 'hostel') {
+        loadHostelBookings();
+      } else if (tabName === 'fees') {
+        loadFeeReceipts();
+      }
+    }
+
+    // Admin Hostel Functions
+    async function loadHostelBookings() {
+      try {
+        const resp = await fetch('/api/admin/hostel-bookings', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const bookingsHtml = data.bookings.map(b => {
+          const statusColor = b.status === 'confirmed' ? 'green' : 'orange';
+          const totalAmount = b.hostel_fee + b.items_total;
+
+          return `
+            <div class="booking-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+              <h6>Booking #${b.id} - ${b.full_name} (${b.matric_number})</h6>
+              <p>Block ${b.block}, Room ${b.room} | Session: ${b.session}</p>
+              <p>Status: <span style="color:${statusColor};">${b.status}</span> | Total: ₦${totalAmount.toLocaleString()}</p>
+              <p>Phone: ${b.jamb_phone} | Email: ${b.email}</p>
+              ${b.status === 'pending' ? `<button onclick="confirmHostelBooking(${b.id})" style="background:green; color:white;">Confirm Booking</button>` : '<em>Already confirmed</em>'}
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('hostel-bookings-list').innerHTML = bookingsHtml || '<p>No hostel bookings found</p>';
+      } catch (error) {
+        document.getElementById('hostel-bookings-list').innerHTML = '<p style="color:red;">Failed to load hostel bookings</p>';
+      }
+    }
+
+    async function confirmHostelBooking(bookingId) {
+      if (!confirm('Are you sure you want to confirm this hostel booking?')) return;
+
+      try {
+        const resp = await fetch(`/api/admin/hostel-bookings/${bookingId}/confirm`, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+
+        if (resp.ok) {
+          alert('Hostel booking confirmed successfully!');
+          loadHostelBookings(); // Refresh the list
+        } else {
+          alert('Failed to confirm booking');
+        }
+      } catch (error) {
+        alert('Error confirming booking');
+      }
+    }
+
+    // Admin School Fees Functions
+    async function loadSchoolFees() {
+      try {
+        const resp = await fetch('/api/admin/school-fees', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await resp.json();
+
+        const feesHtml = data.payments.map(p => {
+          const statusColor = p.verified_at ? 'green' : 'orange';
+          const statusText = p.verified_at ? 'Verified' : 'Pending Verification';
+
+          return `
+            <div class="fee-item" style="border:1px solid #ddd; padding:1rem; margin:0.5rem 0;">
+              <h6>Payment #${p.id} - ${p.full_name} (${p.matric_number})</h6>
+              <p>Amount: ₦${p.amount.toLocaleString()} | Gateway: ${p.gateway}</p>
+              <p>Reference: ${p.remit_ref} | Date: ${new Date(p.created_at).toLocaleDateString()}</p>
+              <p>Status: <span style="color:${statusColor};">${statusText}</span></p>
+              ${!p.verified_at ? `<button onclick="confirmFeePayment(${p.id})" style="background:green; color:white;">Confirm Payment</button>` : '<em>Already verified</em>'}
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('school-fees-list').innerHTML = feesHtml || '<p>No school fee payments found</p>';
+      } catch (error) {
+        document.getElementById('school-fees-list').innerHTML = '<p style="color:red;">Failed to load school fees</p>';
+      }
+    }
+
+    async function confirmFeePayment(paymentId) {
+      if (!confirm('Are you sure you want to confirm this fee payment?')) return;
+
+      try {
+        const resp = await fetch(`/api/admin/school-fees/${paymentId}/confirm`, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+
+        if (resp.ok) {
+          alert('Fee payment confirmed successfully!');
+          loadSchoolFees(); // Refresh the list
+        } else {
+          alert('Failed to confirm payment');
+        }
+      } catch (error) {
+        alert('Error confirming payment');
+      }
+    }
+  </script>
+</body>
+</html>

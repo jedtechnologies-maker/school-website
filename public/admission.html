@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Admission - NORTHWARD SCHOOLS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .passport-preview img {
+      max-width: 180px;
+      display: block;
+      margin-top: 8px;
+    }
+    form { max-width: 600px; margin: 0 auto; }
+label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+input, select { width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #ccc; border-radius: 4px; }
+button[type="submit"] { background: #0b3d91; color: white; padding: 0.75rem; border: none; border-radius: 4px; cursor: pointer; width: 100%; }
+button[type="submit"]:hover { background: #092a6b; }
+#subjects { margin-bottom: 1rem; }
+#result { margin-top: 1rem; }
+  </style>
+</head>
+<body class="page-admission">
+  <header class="site-header" id="siteHeader">
+    <div class="top-bar">
+      <div class="container header-top">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Northward logo" class="logo" onerror="this.style.display='none'">
+          <div class="brand-text">
+            <div class="full-name">Northward School of Management and<br>Health Technology Nigeria</div>
+            <div class="org-sub">Ministry of Works Road, Igoli, Ogoja, Cross River State, Nigeria</div>
+          </div>
+        </div>
+      </div>
+      <div class="container header-bottom">
+        <nav class="main-nav" id="mainNav">
+          <a href="/">Home</a>
+          <a href="/about.html">About Us</a>
+          <a href="/departments.html">Departments</a>
+          <a href="/admission.html">Admissions</a>
+          <a href="/academics.html">Academics</a>
+          <a href="/campus.html">Campus Life</a>
+          <a href="/hostel.html">Hostel</a>
+          <a href="/news.html">News &amp; Events</a>
+          <a href="/contact.html">Contact</a>
+        </nav>
+        <div class="actions">
+          <a class="btn primary" href="/admission.html">Apply Now</a>
+          <a class="btn outline" href="/portal.html">Student Portal</a>
+        </div>
+        <button class="hamburger" id="hamburger" aria-label="Toggle navigation">☰</button>
+      </div>
+    </div>
+  </header>
+  <div class="container page-panel">
+    <h1>Admission Application</h1>
+    <p>Fill the form carefully and upload your passport photograph and SSCE results.</p>
+
+    <form id="admissionForm" enctype="multipart/form-data">
+      <h2>A. PERSONAL INFORMATION</h2>
+      <label>Applicant Passport Photograph Upload: <input type="file" name="passport_photograph" accept="image/*" required></label><br>
+      <div class="passport-preview" id="passportPreview" hidden>
+        <p>Passport preview</p>
+        <img id="passportPreviewImage" src="" alt="Passport preview" style="max-width:180px; display:block; margin-top:8px;">
+      </div>
+      
+      <label>Full Name: <input name="full_name" required></label><br>
+      <label>Date of Birth: <input type="date" name="dob" required></label><br>
+      <label>Gender:</label><br>
+      <label><input type="radio" name="gender" value="Male" required> Male</label>
+      <label><input type="radio" name="gender" value="Female"> Female</label><br>
+      <label>Nationality: <input name="nationality" required></label><br>
+      <label>State of Origin: <input name="state_of_origin" required></label><br>
+      <label>Local Government Area: <input name="lga" required></label><br>
+      <label>Residential Address: <input name="residential_address" required></label><br>
+      <label>Phone Number: <input name="phone_number" required></label><br>
+      <label>Alternative Phone Number: <input name="alternative_phone_number"></label><br>
+      <label>Email Address: <input name="email" type="email" required></label><br>
+      <label>Marital Status: <input name="marital_status"></label><br>
+      <label>Religion: <input name="religion"></label><br>
+
+      <h2>B. ACADEMIC INFORMATION</h2>
+      <label>Name of Secondary School: <input name="secondary_school_name" required></label><br>
+      <label>Year of Completion: <input type="number" name="secondary_school_year" min="1900" max="2099" step="1" required></label><br>
+      <label>Examination Type:</label><br>
+      <label><input type="radio" name="examination_type" value="WAEC" required> WAEC</label>
+      <label><input type="radio" name="examination_type" value="NECO"> NECO</label>
+      <label><input type="radio" name="examination_type" value="NABTEB"> NABTEB</label>
+      <label><input type="radio" name="examination_type" value="GCE"> GCE</label>
+      <label><input type="radio" name="examination_type" value="Others"> Others</label><br>
+      <label>Examination Number: <input name="examination_number" required></label><br>
+      <label>English Language Grade:
+        <select name="english_language_grade" required>
+          <option value="">Select grade</option>
+          <option>A1</option>
+          <option>B2</option>
+          <option>B3</option>
+          <option>C4</option>
+          <option>C5</option>
+          <option>C6</option>
+          <option>D7</option>
+          <option>E8</option>
+          <option>F9</option>
+        </select>
+      </label><br>
+      <label>Mathematics Grade:
+        <select name="mathematics_grade" required>
+          <option value="">Select grade</option>
+          <option>A1</option>
+          <option>B2</option>
+          <option>B3</option>
+          <option>C4</option>
+          <option>C5</option>
+          <option>C6</option>
+          <option>D7</option>
+          <option>E8</option>
+          <option>F9</option>
+        </select>
+      </label><br>
+      <label>Biology Grade:
+        <select name="biology_grade" required>
+          <option value="">Select grade</option>
+          <option>A1</option>
+          <option>B2</option>
+          <option>B3</option>
+          <option>C4</option>
+          <option>C5</option>
+          <option>C6</option>
+          <option>D7</option>
+          <option>E8</option>
+          <option>F9</option>
+        </select>
+      </label><br>
+      <label>Chemistry Grade:
+        <select name="chemistry_grade" required>
+          <option value="">Select grade</option>
+          <option>A1</option>
+          <option>B2</option>
+          <option>B3</option>
+          <option>C4</option>
+          <option>C5</option>
+          <option>C6</option>
+          <option>D7</option>
+          <option>E8</option>
+          <option>F9</option>
+        </select>
+      </label><br>
+      <label>Physics Grade:
+        <select name="physics_grade" required>
+          <option value="">Select grade</option>
+          <option>A1</option>
+          <option>B2</option>
+          <option>B3</option>
+          <option>C4</option>
+          <option>C5</option>
+          <option>C6</option>
+          <option>D7</option>
+          <option>E8</option>
+          <option>F9</option>
+        </select>
+      </label><br>
+      <div class="additional-subjects">
+        <p>Additional Subjects and Grades:</p>
+        <div class="subject-entry">
+          <label>Subject 1: <input name="additional_subject_1_name" placeholder="Subject name"></label>
+          <label>Grade: <select name="additional_subject_1_grade">
+            <option value="">Select grade</option>
+            <option>A1</option>
+            <option>B2</option>
+            <option>B3</option>
+            <option>C4</option>
+            <option>C5</option>
+            <option>C6</option>
+            <option>D7</option>
+            <option>E8</option>
+            <option>F9</option>
+          </select></label>
+        </div>
+        <div class="subject-entry">
+          <label>Subject 2: <input name="additional_subject_2_name" placeholder="Subject name"></label>
+          <label>Grade: <select name="additional_subject_2_grade">
+            <option value="">Select grade</option>
+            <option>A1</option>
+            <option>B2</option>
+            <option>B3</option>
+            <option>C4</option>
+            <option>C5</option>
+            <option>C6</option>
+            <option>D7</option>
+            <option>E8</option>
+            <option>F9</option>
+          </select></label>
+        </div>
+        <div class="subject-entry">
+          <label>Subject 3: <input name="additional_subject_3_name" placeholder="Subject name"></label>
+          <label>Grade: <select name="additional_subject_3_grade">
+            <option value="">Select grade</option>
+            <option>A1</option>
+            <option>B2</option>
+            <option>B3</option>
+            <option>C4</option>
+            <option>C5</option>
+            <option>C6</option>
+            <option>D7</option>
+            <option>E8</option>
+            <option>F9</option>
+          </select></label>
+        </div>
+        <div class="subject-entry">
+          <label>Subject 4: <input name="additional_subject_4_name" placeholder="Subject name"></label>
+          <label>Grade: <select name="additional_subject_4_grade">
+            <option value="">Select grade</option>
+            <option>A1</option>
+            <option>B2</option>
+            <option>B3</option>
+            <option>C4</option>
+            <option>C5</option>
+            <option>C6</option>
+            <option>D7</option>
+            <option>E8</option>
+            <option>F9</option>
+          </select></label>
+        </div>
+      </div>
+
+      <h2>C. PROGRAMME SELECTION</h2>
+      <label>Select Faculty:</label><br>
+      <label><input type="radio" name="faculty" value="Health Sciences" required> Health Sciences</label>
+      <label><input type="radio" name="faculty" value="Management Sciences"> Management Sciences</label>
+      <label><input type="radio" name="faculty" value="Technology"> Technology</label><br>
+      <label>Select Department:
+        <select name="department" required>
+          <option value="">Select department</option>
+          <option value="Healthcare Technician">Healthcare Technician</option>
+          <option value="Anaesthetic Technician">Anaesthetic Technician</option>
+          <option value="Medical Store and Equipment Technology">Medical Store and Equipment Technology</option>
+          <option value="Public Health">Public Health</option>
+          <option value="Behavioral Science">Behavioral Science</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="Business Administration">Business Administration</option>
+        </select>
+      </label><br>
+      <label>Preferred Mode of Study:</label><br>
+      <label><input type="radio" name="mode_of_study" value="Full-time" required> Full-time</label>
+      <label><input type="radio" name="mode_of_study" value="Part-time"> Part-time</label><br>
+
+      <h2>D. PARENT/GUARDIAN INFORMATION</h2>
+      <label>Full Name: <input name="guardian_full_name" required></label><br>
+      <label>Relationship: <input name="guardian_relationship" required></label><br>
+      <label>Phone Number: <input name="guardian_phone_number" required></label><br>
+      <label>Email: <input name="guardian_email" type="email"></label><br>
+      <label>Address: <input name="guardian_address"></label><br>
+
+      <h2>E. EMERGENCY CONTACT</h2>
+      <label>Name: <input name="emergency_contact_name" required></label><br>
+      <label>Relationship: <input name="emergency_contact_relationship" required></label><br>
+      <label>Phone Number: <input name="emergency_contact_phone_number" required></label><br>
+      <label>Address: <input name="emergency_contact_address"></label><br>
+
+      <h2>F. DOCUMENT UPLOAD</h2>
+      <label>O'Level Result: <input type="file" name="olevel_result" accept="application/pdf,image/*" required></label><br>
+      <label>Birth Certificate: <input type="file" name="birth_certificate" accept="application/pdf,image/*" required></label><br>
+      <label>Identification Card: <input type="file" name="identification_card" accept="application/pdf,image/*" required></label><br>
+      <label>Application Fee Receipt: <input type="file" name="application_fee_receipt" accept="application/pdf,image/*" required></label><br>
+
+      <h2>G. DECLARATION</h2>
+      <p>I hereby declare that all information supplied in this application form is true and correct to the best of my knowledge.</p>
+      <label><input type="checkbox" name="declaration" required> I agree to the declaration.</label><br>
+
+      <button type="submit">Submit Application</button>
+    </form>
+
+    <div id="result"></div>
+
+  </div>
+
+  <script src="/js/admission.js"></script>
+</body>
+</html>
